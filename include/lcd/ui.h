@@ -124,6 +124,7 @@ bool    m_bMenuEditing;
 
 // Cached values for menu items (float/int/bool mirrors)
 bool  m_bMenuReverbActive;
+float m_fMenuReverbDamping;
 float m_fMenuReverbRoomSize;
 float m_fMenuReverbLevel;
 float m_fMenuReverbWidth;
@@ -132,6 +133,7 @@ float m_fMenuChorusDepth;
 float m_fMenuChorusLevel;
 int   m_nMenuChorusVoices;
 float m_fMenuChorusSpeed;
+float m_fMenuGain;
 int   m_nMenuROMSet;     // MT-32 only
 int   m_nMenuSoundFont;  // SF only
 float m_fMenuMT32Gain;
@@ -145,7 +147,6 @@ int   m_nMenuMT32MIDIDelay; // 0=IMMEDIATE 1=SHORT 2=ALL
 int   m_nMenuMT32AnalogMode;   // 0=DIGITAL 1=COARSE 2=ACCURATE 3=OVERSAMPLED
 int   m_nMenuMT32RendererType; // 0=BIT16S 1=FLOAT
 int   m_nMenuMT32PartialCount;
-
 // Mixer menu state
 CMT32Pi* m_pMenuMT32Pi;
 bool  m_bMenuMixerEnabled;
