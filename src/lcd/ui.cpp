@@ -47,6 +47,7 @@ CUserInterface::CUserInterface()
 m_SysExPixelBuffer{0},
           m_pMenuSF(nullptr),
           m_pMenuMT32(nullptr),
+          m_pMenuYmfm(nullptr),
           m_pMenuCurrentSynth(nullptr),
           m_nMenuCursor(0),
           m_nMenuScroll(0),
@@ -58,6 +59,19 @@ m_SysExPixelBuffer{0},
           m_fMenuChorusDepth(8.0f),
           m_nMenuROMSet(0),
           m_nMenuSoundFont(0)
+,
+		  m_fMenuMT32Gain(1.0f),
+		  m_fMenuMT32ReverbGain(1.0f),
+		  m_bMenuMT32ReverbEnabled(true),
+		  m_bMenuMT32NiceAmpRamp(true),
+		  m_bMenuMT32NicePanning(false),
+		  m_bMenuMT32NicePartMix(false),
+		  m_nMenuMT32DACMode(0),
+		  m_nMenuMT32MIDIDelay(0),
+		  m_nMenuMT32AnalogMode(1),
+		  m_nMenuMT32RendererType(0),
+		  m_nMenuMT32PartialCount(32),
+		  m_nMenuYmfmVol(100)
 {
 }
 
