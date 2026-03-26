@@ -100,7 +100,10 @@ CFG(rotation,			TLCDRotation,			LCDRotation,				TLCDRotation::Normal				)
 CFG(mirror,			TLCDMirror,			LCDMirror,				TLCDMirror::Normal				)
 END_SECTION
 
-BEGIN_SECTION(network)
+BEGIN_SECTION(ymfm)
+CFG(bank_file,			CString,			YmfmBankFile,				""						)
+END_SECTION
+
 CFG(mode,			TNetworkMode,			NetworkMode,				TNetworkMode::Off				)
 CFG(dhcp,			bool,				NetworkDHCP,				true						)
 CFG(ip_address,			CIPAddress,			NetworkIPAddress,			0xc0a80164					)
