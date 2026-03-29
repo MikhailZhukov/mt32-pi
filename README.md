@@ -1,18 +1,4 @@
-## Please note
-
-**It's unlikely that there will be any further releases of mt32-pi.**
-
-I have endured a sustained campaign of abuse from members of the VOGONS forum, been labelled a "clout-chaser", had threats sent to my personal email address, code been used in other projects without proper accreditation, my 3D print designs stolen and sold by faceless eBay/Etsy sellers, personal attacks made towards me when people don't get their feature request... the list goes on and on.
-
-*There is only so much I can take.*
-
-My mental health has been in decline as a direct result of this behavior; the joy of working on this project has pretty much gone. There is nothing to be gained from putting time and hard work into it any more. There is no gratitude, no encouragement - just entitled behavior and grift.
-
-To those who supported this project in the past, especially whilst I was a struggling student who needed all the uplift I could get, thank you sincerely.
-
----
-
-[![mt32-pi CI](https://github.com/dwhinham/mt32-pi/workflows/mt32-pi%20CI/badge.svg)](https://github.com/dwhinham/mt32-pi/actions?query=workflow:"mt32-pi+CI")
+[![CI](https://github.com/metaneutrons/mt32-pi/actions/workflows/ci.yml/badge.svg)](https://github.com/metaneutrons/mt32-pi/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/metaneutrons/mt32-pi)](https://github.com/metaneutrons/mt32-pi/releases/latest) [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
 <h1 align="center">
     <img width="90%" title="mt32-pi - Baremetal synthesizer system" src="images/mt32pi_logo.svg">
@@ -28,12 +14,43 @@ To those who supported this project in the past, especially whilst I was a strug
 
 ---
 
+## About this fork
+
+This is a community-maintained fork of [dwhinham/mt32-pi](https://github.com/dwhinham/mt32-pi), continuing development after the original project was discontinued. All credit for the original work goes to Dale Whinham.
+
+### Changes from upstream (v0.12.1)
+
+**Updated dependencies:**
+- Circle Step 45.1 → **50.1** (circle-stdlib v19.1)
+- FluidSynth 2.3.1 → **2.5.3** (using built-in `osal=embedded`, 18-line patch vs 2200)
+- Munt/mt32emu → **2.7.3**
+- inih → **r62**
+- Newlib 3.1.0 → **4.5.0**
+- wpa_supplicant → **v2.11**
+- FatFs → **R0.16**
+- Toolchain: GCC 11.3 → **14.3.Rel1**
+
+**New features:**
+- **SF3 SoundFont support** — Ogg Vorbis compressed SoundFonts via stb_vorbis (5-10x smaller files)
+- **MIDI Thru** — forward MIDI from all physical inputs to UART TX for device chaining
+- **NEON SIMD** — vectorized float→int audio conversion in I2S path (AArch64)
+- **Raspberry Pi 5 support** (experimental, untested)
+
+**Bug fixes:**
+- Fixed operator precedence bug in AudioTask buffer sizing
+- Fixed strncpy null-termination safety in config parser and FTP server
+- Fixed LCD error logging during init
+- Fixed UI task race condition
+- Added missing WLAN firmware files (brcmfmac43430 clm_blob)
+
+---
+
 ## ✔️ Project status
 
 <img title="mt32-pi running on the Raspberry Pi 3 A+ with the Arananet PI-MIDI HAT." width="280rem" align="right" src="images/mt32pi_pimidi.png">
 
-- Supports Raspberry Pi Zero 2 W, Raspberry Pi 3 Model A+, B, and B+, Raspberry Pi 4 Model B, and CM4 series.
-  * Pi 2 works, but only with concessions on playback quality.
+- Supports Raspberry Pi Zero 2 W, Raspberry Pi 3 Model A+, B, and B+, Raspberry Pi 4 Model B, CM4 series, and Raspberry Pi 5 (experimental).
+  * Pi 2 and below are unsupported (too slow).
   * Pi Zero (original) and Pi 1 are unfortunately too slow (even with an overclock) and unsupported.
 - PWM headphone jack audio.
   * Quality is known to be poor (aliasing/distortion on quieter sounds).
@@ -47,8 +64,8 @@ To those who supported this project in the past, especially whilst I was a strug
 - [MiSTer FPGA integration via user port][MiSTer FPGA].
 - Network MIDI support via [RTP-MIDI] and [raw UDP socket].
 - [Embedded FTP server][FTP server] for remote access to files.
-- A user interface with menu system is _planned_.
-- More advanced MIDI routing is _planned_.
+- SF3 SoundFont support (Ogg Vorbis compressed).
+- Universal MIDI Thru (forward all physical MIDI inputs to UART TX).
 
 ## ✨ Quick-start guide
 
@@ -65,6 +82,7 @@ Otherwise, for a manual installation:
     * For information on using multiple ROM sets and switching between them, see the [MT-32 synthesis] wiki page.
     * The file names or extensions don't matter; mt32-pi will scan and detect their types automatically.
 4. Optionally add your favorite SoundFonts to the `soundfonts` directory.
+    * Both SF2 and SF3 (Ogg Vorbis compressed) formats are supported.
     * For information on using multiple SoundFonts and switching between them, see the [SoundFont synthesis] wiki page.
     * Again, file names/extensions don't matter.
 5. Edit the `mt32-pi.cfg` file to enable any optional hardware (Hi-Fi DAC, displays, buttons). Refer to [the wiki][mt32-pi wiki] to find supported hardware.
@@ -76,19 +94,10 @@ Otherwise, for a manual installation:
 
 More detailed documentation for mt32-pi can now be found over at the [mt32-pi wiki]. Please read the wiki pages to learn about all of mt32-pi's features and supported hardware, and consider helping us improve it!
 
-## ❓ Help
-
-Take a look at our [FAQ] page for answers to the most common questions about mt32-pi.
-
-If you need some help with mt32-pi and the wiki doesn't answer your questions, head over to the [discussions] area and feel free to start a topic.
-
-> ⚠ **Note**: Please don't use the Issues area to ask for help - Issues are intended for reproducible bug reports and feature requests. Thank you!
 
 ## ❤️ Contributing
 
-This project is generally quite stable and very usable, but still considered by its author to be in early stages of development.
-
-Hence, please **DO NOT** work on large features and open pull requests without prior discussion. There is a strong possibility that work-in-progress code for proposed features already exists, but may not yet be public, and your work will have to be rejected.
+Contributions are welcome! Please open an issue or discussion before working on large features.
 
 Trivial changes to the code that fix issues are always welcome, as are improvements to documentation, and hardware/software compatibility reports.
 
@@ -107,24 +116,21 @@ The [mt32-pi logo] was designed by and is © Dale Whinham. The terms of use for 
 
 ## 🙌 Acknowledgments
 
-- Many thanks go out to @rc55 and @nswaldman for their encouragement and testing! ❤️
-- A huge thank you to everyone who has donated via Ko-fi, PayPal, or Amazon - your support means a lot! ❤️
-- Special thanks to [Edu Arana (Arananet)], [Porkchop Express (MiSTerAddons)], @djhardrich, [Nat (MiSTerFPGA.co.uk)], [Ricardo Saraiva (UltimateMiSTer.com)], [Serge Defever (Serdashop)], and @opjose who have all generously donated hardware to the project.
 - The [Munt] team for their incredible work reverse-engineering the Roland MT-32 and producing an excellent emulation and well-structured project.
 - The [FluidSynth] team for their excellent and easily-portable SoundFont synthesizer project.
 - [S. Christian Collins][GeneralUser GS] for the excellent GeneralUser GS SoundFont and for kindly giving permission to include it in the project.
 - The [Circle] and [circle-stdlib] projects for providing the best C++ baremetal framework for the Raspberry Pi.
 - The [inih] project for a nice, lightweight config file parser.
+- [Scondo] for dependency updates and bug fixes.
+- [stb_vorbis] by Sean Barrett for the public-domain Ogg Vorbis decoder enabling SF3 support.
 
-[Changelog]: https://github.com/dwhinham/mt32-pi/blob/master/CHANGELOG.md
+[Changelog]: https://github.com/metaneutrons/mt32-pi/blob/main/CHANGELOG.md
 [circle-stdlib]: https://github.com/smuehlst/circle-stdlib
 [Circle]: https://github.com/rsta2/circle
 [Configuration file]: https://github.com/dwhinham/mt32-pi/wiki/Configuration-file
 [Control surface]: https://github.com/dwhinham/mt32-pi/wiki/Control-surface
-[Discussions]: https://github.com/dwhinham/mt32-pi/discussions
-[Edu Arana (Arananet)]: https://www.arananet.net/pedidos
 [FAQ]: https://github.com/dwhinham/mt32-pi/wiki/FAQ
-[FluidSynth]: http://www.fluidsynth.org
+[FluidSynth]: https://www.fluidsynth.org
 [FTP server]: https://github.com/dwhinham/mt32-pi/wiki/Embedded-FTP-server
 [General MIDI]: https://en.wikipedia.org/wiki/General_MIDI
 [GeneralUser GS]: http://schristiancollins.com/generaluser.php
@@ -132,26 +138,24 @@ The [mt32-pi logo] was designed by and is © Dale Whinham. The terms of use for 
 [I²S Hi-Fi DACs]: https://github.com/dwhinham/mt32-pi/wiki/I%C2%B2S-DACs
 [inih]: https://github.com/benhoyt/inih
 [LCD and OLED displays]: https://github.com/dwhinham/mt32-pi/wiki/LCD-and-OLED-displays
-[License]: https://github.com/dwhinham/mt32-pi/blob/master/LICENSE
+[License]: https://github.com/metaneutrons/mt32-pi/blob/main/LICENSE
 [MiSTer FPGA]: https://github.com/dwhinham/mt32-pi/wiki/MiSTer-FPGA
 [MiSTer setup]: https://github.com/dwhinham/mt32-pi/wiki/MiSTer-FPGA%3A-Setup-and-usage
 [MT-32 synthesis]: https://github.com/dwhinham/mt32-pi/wiki/MT-32-synthesis
-[mt32-pi logo]: https://github.com/dwhinham/mt32-pi/blob/master/images/mt32pi_logo.svg
+[mt32-pi logo]: https://github.com/metaneutrons/mt32-pi/blob/main/images/mt32pi_logo.svg
 [mt32-pi wiki]: https://github.com/dwhinham/mt32-pi/wiki
 [Munt]: https://github.com/munt/munt
-[Nat (MiSTerFPGA.co.uk)]: https://misterfpga.co.uk
-[Porkchop Express (MiSTerAddons)]: https://misteraddons.com
-[Releases]: https://github.com/dwhinham/mt32-pi/releases
-[Ricardo Saraiva (UltimateMiSTer.com)]: https://ultimatemister.com
+[Releases]: https://github.com/metaneutrons/mt32-pi/releases
 [Roland GS]: https://en.wikipedia.org/wiki/Roland_GS
 [Roland MT-32]: https://en.wikipedia.org/wiki/Roland_MT-32
 [RTP-MIDI]: https://github.com/dwhinham/mt32-pi/wiki/Networking%3A-RTP-MIDI-%28AppleMIDI%29
 [Raw UDP socket]: https://github.com/dwhinham/mt32-pi/wiki/Networking%3A-UDP-MIDI
+[Scondo]: https://github.com/Scondo/mt32-pi
 [SD card preparation]: https://github.com/dwhinham/mt32-pi/wiki/SD-card-preparation
-[Serge Defever (Serdashop)]: http://serdashop.com
 [Serial port]: https://github.com/dwhinham/mt32-pi/wiki/MIDI-via-RS-232-or-USB-to-serial
 [SoundFont synthesis]: https://github.com/dwhinham/mt32-pi/wiki/SoundFont-synthesis
 [SoundFont]: https://en.wikipedia.org/wiki/SoundFont
+[stb_vorbis]: https://github.com/nothings/stb
 [Updating mt32-pi]: https://github.com/dwhinham/mt32-pi/wiki/Updating-mt32-pi
 [USB MIDI interfaces]: https://github.com/dwhinham/mt32-pi/wiki/USB-MIDI-interfaces
 [Yamaha XG]: https://en.wikipedia.org/wiki/Yamaha_XG
