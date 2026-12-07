@@ -53,6 +53,16 @@ EXTRACLEAN	+=	$(INIHHOME)/ini.d \
 
 include $(CIRCLEHOME)/Rules.mk
 
+# circle-stdlib v21 stopped writing STDDEF_INCPATH into circle's Config.mk
+# (it now lives only in circle-stdlib's own Config.mk, which this build does
+# not include). Compute it the same way circle-stdlib's configure does, so
+# that the -I flag below cannot collapse into a bare "-I" and swallow the
+# next flag (which would drop $(CIRCLESTDLIBHOME)/include from the search
+# path and break <circle_stdlib_app.h>).
+ifeq ($(strip $(STDDEF_INCPATH)),)
+STDDEF_INCPATH := "$(shell $(PREFIX)gcc -print-file-name=include)"
+endif
+
 CFLAGS		+=	-Werror -Wextra -Wno-unused-parameter
 
 CFLAGS		+=	-I "$(NEWLIBDIR)/include" \

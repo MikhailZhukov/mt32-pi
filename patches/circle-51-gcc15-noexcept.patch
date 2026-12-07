@@ -1,0 +1,34 @@
+diff --git a/include/circle/new.h b/include/circle/new.h
+index 189d1339..4dca2dea 100644
+--- a/include/circle/new.h
++++ b/include/circle/new.h
+@@ -24,8 +24,8 @@
+ #include <circle/types.h>
+ 
+ // placement new
+-void *operator new (size_t nSize, void *pMem);
+-void *operator new[] (size_t nSize, void *pMem);
++void *operator new (size_t nSize, void *pMem) noexcept;
++void *operator new[] (size_t nSize, void *pMem) noexcept;
+ 
+ void *operator new (size_t nSize, int nType);
+ 
+diff --git a/lib/new.cpp b/lib/new.cpp
+index 796076ae..c71980f1 100644
+--- a/lib/new.cpp
++++ b/lib/new.cpp
+@@ -32,12 +32,12 @@ void *operator new[] (size_t nSize, int nType)
+ 
+ #if STDLIB_SUPPORT < 3
+ 
+-void *operator new (size_t nSize, void *pMem)
++void *operator new (size_t nSize, void *pMem) noexcept
+ {
+ 	return pMem;
+ }
+ 
+-void *operator new[] (size_t nSize, void *pMem)
++void *operator new[] (size_t nSize, void *pMem) noexcept
+ {
+ 	return pMem;
+ }
