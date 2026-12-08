@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Rotary-encoder menu for FluidSynth FX and MT-32 ROM control (rtzor).
+- CP210x USB-serial clones fall back to the CP2102 profile instead of
+  failing (rtzor, adapted to Circle Step 51).
+- FluidSynth WARN/INFO messages now go through the log callback (rtzor).
+
 ### Changed
 - Based on upstream v0.13.1; ported fixes and features from the
   metaneutrons community fork with authorship preserved (MIDI Thru, NEON
@@ -15,8 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bumped dependencies to current stable: circle-stdlib v21 (Circle
   Step 51.1.1), FluidSynth 2.6.3, mt32emu 2.8.6, inih r63, GeneralUser GS 2.0.3.
 - Installer/updater now fetch releases from this fork.
+- CI workflow modernized (macroexp), board matrix matches this fork.
 
 ### Fixed
+- Serial MIDI output (software thru) is sent byte-for-byte; Circle's
+  default ONLCR translation used to insert 0x0D after every 0x0A data
+  byte (malandante).
 - GCC 15 compatibility: placement new declared `noexcept` to match the
   toolchain (patch applied to Circle during build), `STDDEF_INCPATH`
   fallback in Kernel.mk, `-Wparentheses` cleanups.

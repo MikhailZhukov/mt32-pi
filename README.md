@@ -48,6 +48,9 @@ This fork keeps the original project history. On top of upstream v0.13.1 it carr
 - fixes and features by **Fabian Schmieder (metaneutrons)** — MIDI Thru, NEON, SF3, the Pi 5 target, the circle-stdlib port and the 0.14.x bug fixes — ported as patches from [metaneutrons/mt32-pi](https://github.com/metaneutrons/mt32-pi), whose rewritten history cannot be merged directly;
 - "Patch for mingw path detect" and the strncpy null-termination fixes in `src/config.cpp`/`src/net/ftpworker.cpp` by **Scondo**;
 - "Fix LCD log for errors while init" by **Pavel Zlatovratskii**;
+- the rotary-encoder menu for FluidSynth FX / MT-32 ROM control, the CP210x clone fallback and the FluidSynth WARN/INFO logging by **rtzor**;
+- the serial MIDI output fix (byte-for-byte, no ONLCR translation) by **malandante**;
+- the CI modernization by **macroexp**;
 - the dependency bump to the versions listed above, including GCC 15 toolchain compatibility (`noexcept` placement new patch for Circle, `STDDEF_INCPATH` fallback).
 
 The CI/release machinery of the metaneutrons fork (release-please, lefthook, Forgejo mirror config) was not ported.
