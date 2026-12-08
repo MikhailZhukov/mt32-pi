@@ -28,6 +28,7 @@ This is a community-maintained fork of [dwhinham/mt32-pi](https://github.com/dwh
 - GeneralUser GS 1.511 → **2.0.3**, pinned and checksum-verified
 
 **New features:**
+- **OPL2/OPL3 (Yamaha FM) synth engine** — AdLib/SoundBlaster chiptune synthesis via YMFM, with WOPL v2 and OP2 (DOOM GENMIDI) banks from the SD/USB root (rtzor)
 - **SF3 SoundFont support** — Ogg Vorbis compressed SoundFonts via stb_vorbis
 - **MIDI Thru** — forward MIDI from all physical inputs to UART TX for device chaining
 - **NEON SIMD** — vectorized float→int audio conversion in the I2S path (AArch64)
@@ -48,7 +49,7 @@ This fork keeps the original project history. On top of upstream v0.13.1 it carr
 - fixes and features by **Fabian Schmieder (metaneutrons)** — MIDI Thru, NEON, SF3, the Pi 5 target, the circle-stdlib port and the 0.14.x bug fixes — ported as patches from [metaneutrons/mt32-pi](https://github.com/metaneutrons/mt32-pi), whose rewritten history cannot be merged directly;
 - "Patch for mingw path detect" and the strncpy null-termination fixes in `src/config.cpp`/`src/net/ftpworker.cpp` by **Scondo**;
 - "Fix LCD log for errors while init" by **Pavel Zlatovratskii**;
-- the rotary-encoder menu for FluidSynth FX / MT-32 ROM control, the CP210x clone fallback and the FluidSynth WARN/INFO logging by **rtzor**;
+- the rotary-encoder menu for FluidSynth FX / MT-32 ROM control, the **OPL2/OPL3 (ymfm) synth engine** with WOPL/OP2 banks, live MT-32 parameter controls, the CP210x clone fallback and the FluidSynth WARN/INFO logging by **rtzor**;
 - the serial MIDI output fix (byte-for-byte, no ONLCR translation) by **malandante**;
 - the CI modernization by **macroexp**;
 - the dependency bump to the versions listed above, including GCC 15 toolchain compatibility (`noexcept` placement new patch for Circle, `STDDEF_INCPATH` fallback).

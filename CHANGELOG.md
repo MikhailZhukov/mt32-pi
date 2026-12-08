@@ -8,7 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Rotary-encoder menu for FluidSynth FX and MT-32 ROM control (rtzor).
+- OPL2/OPL3 (Yamaha FM) synth engine via YMFM: WOPL v2 / OP2 (DOOM GENMIDI)
+  banks scanned from the SD/USB root, bank cycling on Button 2, OPL2/OPL3
+  chip selection, encoder-menu items (rtzor).
+- Rotary-encoder menu for FluidSynth FX and MT-32 ROM control, plus live
+  MT-32 parameter controls (rtzor).
 - CP210x USB-serial clones fall back to the CP2102 profile instead of
   failing (rtzor, adapted to Circle Step 51).
 - FluidSynth WARN/INFO messages now go through the log callback (rtzor).
