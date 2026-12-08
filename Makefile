@@ -116,6 +116,7 @@ $(FLUIDSYNTHBUILDDIR)/.done: $(CIRCLESTDLIBHOME)/.done
 		 -DCMAKE_C_FLAGS_RELEASE="-Ofast -fopenmp-simd" \
 		 -DCMAKE_BUILD_TYPE=Release \
 		 -DBUILD_SHARED_LIBS=OFF \
+		 -Dosal=embedded \
 		 -Denable-aufile=OFF \
 		 -Denable-dbus=OFF \
 		 -Denable-dsound=OFF \
