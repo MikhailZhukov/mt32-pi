@@ -32,6 +32,7 @@ class CSynthBase;
 class CSoundFontSynth;
 class CMT32Synth;
 class CYmfmSynth;
+class CMT32Pi;
 
 class CUserInterface
 {
@@ -125,8 +126,12 @@ bool    m_bMenuEditing;
 bool  m_bMenuReverbActive;
 float m_fMenuReverbRoomSize;
 float m_fMenuReverbLevel;
+float m_fMenuReverbWidth;
 bool  m_bMenuChorusActive;
 float m_fMenuChorusDepth;
+float m_fMenuChorusLevel;
+int   m_nMenuChorusVoices;
+float m_fMenuChorusSpeed;
 int   m_nMenuROMSet;     // MT-32 only
 int   m_nMenuSoundFont;  // SF only
 float m_fMenuMT32Gain;

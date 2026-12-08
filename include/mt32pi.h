@@ -138,6 +138,7 @@ private:
 	void SwitchSoundFont(size_t nIndex);
 	void DeferSwitchSoundFont(size_t nIndex);
 	void SetMasterVolume(s32 nVolume);
+	int GetMasterVolume() const { return static_cast<int>(m_nMasterVolume); }
 
 	const char* GetNetworkDeviceShortName() const;
 	void LEDOn();
