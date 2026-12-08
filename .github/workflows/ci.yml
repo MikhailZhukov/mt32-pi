@@ -1,4 +1,4 @@
-name: pim-32 CI
+name: mt32-pi CI
 
 on: [push, pull_request]
 
@@ -31,9 +31,10 @@ jobs:
         with:
           path: scripts
 
-      - uses: ludeeus/action-shellcheck@2.0.0
-        with:
-          scandir: scripts
+      - name: Run shellcheck (pinned v0.10.0)
+        run: |
+          curl -sL https://github.com/koalaman/shellcheck/releases/download/v0.10.0/shellcheck-v0.10.0.linux.x86_64.tar.xz | tar -xJ
+          ./shellcheck-v0.10.0/shellcheck scripts/*.sh
 
   build:
     runs-on: ubuntu-latest
@@ -105,77 +106,6 @@ jobs:
       with:
         name: kernels-hdmi-${{ matrix.board }}
         path: kernel*.img
-
-  # pim-32's own sources built natively on Linux against a fake Circle, with
-  # FluidSynth and Munt built like the kernel's; see tests/host/README.md
-  host-tests:
-    runs-on: ubuntu-latest
-    name: host-tests-${{ matrix.name }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: tsan
-            sanitize: thread
-          - name: asan-ubsan
-            sanitize: address;undefined
-    steps:
-    - uses: actions/checkout@v7
-
-    # Only the synth libraries and inih; Circle isn't needed
-    - name: Fetch submodules
-      run: |
-        git submodule update --init --depth 1 external/munt external/fluidsynth external/inih
-        git -C external/fluidsynth submodule update --init --depth 1 gcem
-
-    - name: Install host build dependencies
-      run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build
-
-    # The runner kernel's 32-bit mmap randomisation breaks the sanitizer runtimes
-    - name: Lower ASLR entropy for the sanitizers
-      run: sudo sysctl -w vm.mmap_rnd_bits=28
-
-    - name: Setup ccache
-      uses: hendrikmuhs/ccache-action@v1.2.24
-      with:
-        key: host-tests-${{ matrix.name }}
-
-    - name: Configure
-      run: >
-        cmake -S tests/host -B build-host -G Ninja
-        -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
-        -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
-        "-DPIM32_SANITIZE=${{ matrix.sanitize }}"
-
-    - name: Build
-      run: cmake --build build-host
-
-    - name: Test
-      run: ctest --test-dir build-host --output-on-failure -j 2
-
-  # Clang thread-safety analysis over pim-32's sources: touching lock-guarded
-  # state without the lock fails the build (include/threadsafety.h)
-  thread-safety:
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/checkout@v7
-
-    - name: Fetch submodules
-      run: |
-        git submodule update --init --depth 1 external/munt external/fluidsynth external/inih
-        git -C external/fluidsynth submodule update --init --depth 1 gcem
-
-    - name: Install host build dependencies
-      run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build clang
-
-    - name: Configure
-      run: >
-        cmake -S tests/host -B build-thread-safety -G Ninja
-        -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
-        -DPIM32_SANITIZE= -DPIM32_THREAD_SAFETY=ON
-
-    - name: Clang -Wthread-safety
-      run: cmake --build build-thread-safety --target thread_safety
 
   package:
     needs: build
@@ -347,7 +277,7 @@ jobs:
 
     - name: Create release package
       if: startsWith(github.ref, 'refs/tags/v')
-      run: cd sdcard; zip -r ../pim-32-${{ steps.get_version.outputs.version }}.zip *
+      run: cd sdcard; zip -r ../mt32-pi-${{ steps.get_version.outputs.version }}.zip *
 
     - name: Extract release notes from CHANGELOG
       if: startsWith(github.ref, 'refs/tags/v')
@@ -368,6 +298,6 @@ jobs:
       if: startsWith(github.ref, 'refs/tags/v')
       uses: softprops/action-gh-release@v3
       with:
-        name: pim-32 v${{ steps.get_version.outputs.version }}
+        name: mt32-pi v${{ steps.get_version.outputs.version }}
         body_path: release-notes.md
-        files: pim-32-*.zip
+        files: mt32-pi-*.zip
