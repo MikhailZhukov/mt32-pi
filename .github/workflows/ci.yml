@@ -65,27 +65,24 @@ jobs:
       uses: actions/cache@v6
       with:
         path: |
-          ~/arm-gnu-toolchain-${{ env.toolchain-version }}-x86_64-arm-none-eabi
           ~/arm-gnu-toolchain-${{ env.toolchain-version }}-x86_64-aarch64-none-elf
         key: cache-arm-toolchains-${{ env.toolchain-version }}
 
     - name: Install toolchains if not retrieved from cache
       if: steps.cache-toolchains.outputs.cache-hit != 'true'
       run: |
-        for triplet in arm-none-eabi aarch64-none-elf; do
-          wget -q https://developer.arm.com/-/media/Files/downloads/gnu/${{ env.toolchain-version }}/binrel/arm-gnu-toolchain-${{ env.toolchain-version }}-x86_64-${triplet}.tar.xz
-          tar -xf arm-gnu-toolchain-${{ env.toolchain-version }}-x86_64-${triplet}.tar.xz -C ~
-          rm arm-gnu-toolchain-${{ env.toolchain-version }}-x86_64-${triplet}.tar.xz
-        done
+        # 15.3.rel2+ binaries are hosted as GitLab generic packages; the old
+        # developer.arm.com /-/media/... path is gone (404).
+        wget -q https://gitlab.arm.com/api/v4/projects/tooling%2Fgnu-toolchains-for-arm/packages/generic/gnu-toolchain/${{ env.toolchain-version }}/arm-gnu-toolchain-${{ env.toolchain-version }}-x86_64-aarch64-none-elf.tar.xz
+        tar -xf arm-gnu-toolchain-${{ env.toolchain-version }}-x86_64-aarch64-none-elf.tar.xz -C ~
+        rm arm-gnu-toolchain-${{ env.toolchain-version }}-x86_64-aarch64-none-elf.tar.xz
 
     - name: Update PATH
       run: |
         mkdir ~/ccache_bin
-        for triplet in arm-none-eabi aarch64-none-elf; do
-          ln -s $(which ccache) ~/ccache_bin/${triplet}-gcc
-          ln -s $(which ccache) ~/ccache_bin/${triplet}-g++
-          echo "$HOME/ccache_bin:$HOME/arm-gnu-toolchain-${{ env.toolchain-version }}-x86_64-${triplet}/bin" >> $GITHUB_PATH
-        done
+        ln -s $(which ccache) ~/ccache_bin/aarch64-none-elf-gcc
+        ln -s $(which ccache) ~/ccache_bin/aarch64-none-elf-g++
+        echo "$HOME/ccache_bin:$HOME/arm-gnu-toolchain-${{ env.toolchain-version }}-x86_64-aarch64-none-elf/bin" >> $GITHUB_PATH
 
     - name: Build
       run: make -j BOARD=${{ matrix.board }}
