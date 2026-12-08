@@ -3,7 +3,7 @@ name: mt32-pi CI
 on: [push, pull_request]
 
 env:
-  toolchain-version: 15.2.rel1
+  toolchain-version: 15.3.rel2
   python-version: "3.13"
 
 jobs:
@@ -17,11 +17,11 @@ jobs:
           python-version: ${{ env.python-version }}
 
       # Pinned: --preview style changes between Black releases
-      - uses: psf/black@26.10.1
+      - uses: psf/black@26.12.0
         with:
           options: --check --diff --preview
           src: scripts
-          version: "26.10.1"
+          version: "26.12.0"
 
       - uses: isort/isort-action@v1.1.1
         with:
@@ -32,10 +32,10 @@ jobs:
           python -m pip install --quiet flake8==7.5.0
           python -m flake8 scripts
 
-      - name: Run shellcheck (pinned v0.10.0)
+      - name: Run shellcheck (pinned v0.12.0)
         run: |
-          curl -sL https://github.com/koalaman/shellcheck/releases/download/v0.10.0/shellcheck-v0.10.0.linux.x86_64.tar.xz | tar -xJ
-          ./shellcheck-v0.10.0/shellcheck scripts/*.sh
+          curl -sL https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.xz | tar -xJ
+          ./shellcheck-v0.12.0/shellcheck scripts/*.sh
 
   build:
     runs-on: ubuntu-latest
