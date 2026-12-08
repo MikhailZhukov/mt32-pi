@@ -44,6 +44,9 @@ $(CIRCLE_STDLIB_CONFIG) $(CIRCLE_CONFIG)&:
 # Apply patches
 	@${APPLY_PATCH} $(CIRCLEHOME) patches/circle-51-gcc15-noexcept.patch
 
+# Unknown/clone CP210x USB-serial variants fall back to the CP2102 profile
+	@${APPLY_PATCH} $(CIRCLEHOME) patches/circle-51-cp210x-fallback.patch
+
 ifeq ($(strip $(GC_SECTIONS)),1)
 # Enable function/data sections for circle-stdlib
 	@echo "CFLAGS_FOR_TARGET += -ffunction-sections -fdata-sections" >> $(CIRCLE_STDLIB_CONFIG)
@@ -161,6 +164,7 @@ clean:
 #
 mrproper: clean
 # Reverse patches
+	@${REVERSE_PATCH} $(CIRCLEHOME) patches/circle-51-cp210x-fallback.patch
 	@${REVERSE_PATCH} $(CIRCLEHOME) patches/circle-51-gcc15-noexcept.patch
 	@${REVERSE_PATCH} $(FLUIDSYNTHHOME) patches/fluidsynth-2.5.x-circle.patch
 

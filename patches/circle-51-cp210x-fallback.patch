@@ -1,0 +1,20 @@
+diff --git a/lib/usb/usbserialcp210x.cpp b/lib/usb/usbserialcp210x.cpp
+index ce27ab7..c89b49f 100644
+--- a/lib/usb/usbserialcp210x.cpp
++++ b/lib/usb/usbserialcp210x.cpp
+@@ -118,12 +118,10 @@ boolean CUSBSerialCP210xDevice::Configure (void)
+ 
+ 	if (m_pDeviceInfo == 0)
+ 	{
+-		CLogger::Get ()->Write (FromCp210x, LogError, "Unsupported part number: 0x%02X",
+-					rxData[0]);
+-
+-		return FALSE;
++		// Unknown/clone variant: default to CP2102 profile
++		m_pDeviceInfo = &s_DeviceInfo[1];
+ 	}
+-	CLogger::Get ()->Write (FromCp210x, LogNotice, "Part number: %s", m_pDeviceInfo->Name);
++	CLogger::Get ()->Write (FromCp210x, LogNotice, "Part number: 0x%02X (%s)", rxData[0], m_pDeviceInfo->Name);
+ 
+ 	if (pHost->ControlMessage (GetEndpoint0 (),
+ 				   REQUEST_OUT | REQUEST_VENDOR | REQUEST_TO_INTERFACE,
