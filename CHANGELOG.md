@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Based on upstream v0.13.1; ported fixes and features from the
+  metaneutrons community fork with authorship preserved (MIDI Thru, NEON
+  SIMD, SF3 SoundFont support, Pi 5 target, 0.14.x bug fixes), plus
+  contributions from Scondo and Pavel Zlatovratskii (see README » Provenance).
+- Bumped dependencies to current stable: circle-stdlib v21 (Circle
+  Step 51.1.1), FluidSynth 2.6.3, mt32emu 2.8.6, inih r63, GeneralUser GS 2.0.3.
+- Installer/updater now fetch releases from this fork.
+
+### Fixed
+- GCC 15 compatibility: placement new declared `noexcept` to match the
+  toolchain (patch applied to Circle during build), `STDDEF_INCPATH`
+  fallback in Kernel.mk, `-Wparentheses` cleanups.
+- Dropped patch files no longer referenced by the build.
+
 ## [0.13.1] - 2023-03-18
 
 ### Changed

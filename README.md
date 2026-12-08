@@ -1,4 +1,4 @@
-[![CI](https://github.com/metaneutrons/mt32-pi/actions/workflows/ci.yml/badge.svg)](https://github.com/metaneutrons/mt32-pi/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/metaneutrons/mt32-pi)](https://github.com/metaneutrons/mt32-pi/releases/latest) [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+[![CI](https://github.com/MikhailZhukov/mt32-pi/actions/workflows/ci.yml/badge.svg)](https://github.com/MikhailZhukov/mt32-pi/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/MikhailZhukov/mt32-pi)](https://github.com/MikhailZhukov/mt32-pi/releases/latest) [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
 <h1 align="center">
     <img width="90%" title="mt32-pi - Baremetal synthesizer system" src="images/mt32pi_logo.svg">
@@ -16,33 +16,41 @@
 
 ## About this fork
 
-This is a community-maintained fork of [dwhinham/mt32-pi](https://github.com/dwhinham/mt32-pi), continuing development after the original project was discontinued. All credit for the original work goes to Dale Whinham.
+This is a community-maintained fork of [dwhinham/mt32-pi](https://github.com/dwhinham/mt32-pi), based on upstream v0.13.1 and continuing development while the original project is on hold. All credit for the original work goes to Dale Whinham.
 
-### Changes from upstream (v0.12.1)
+### Changes from upstream (v0.13.1)
 
 **Updated dependencies:**
-- Circle Step 45.1 → **50.1** (circle-stdlib v19.1)
-- FluidSynth 2.3.1 → **2.5.3** (using built-in `osal=embedded`, 18-line patch vs 2200)
-- Munt/mt32emu → **2.7.3**
-- inih → **r62**
-- Newlib 3.1.0 → **4.5.0**
-- wpa_supplicant → **v2.11**
-- FatFs → **R0.16**
-- Toolchain: GCC 11.3 → **14.3.Rel1**
-- GeneralUser GS 1.511 → **2.0.3**, fetched from a pinned commit and checksum-verified
+- Circle Step 45.1 → **51.1.1** (circle-stdlib v21)
+- FluidSynth 2.3.1 → **2.6.3** (built-in `osal=embedded` + stb_vorbis patch)
+- Munt/mt32emu → **2.8.6**
+- inih → **r62 → r63**
+- GeneralUser GS 1.511 → **2.0.3**, pinned and checksum-verified
 
 **New features:**
-- **SF3 SoundFont support** — Ogg Vorbis compressed SoundFonts via stb_vorbis (5-10x smaller files)
+- **SF3 SoundFont support** — Ogg Vorbis compressed SoundFonts via stb_vorbis
 - **MIDI Thru** — forward MIDI from all physical inputs to UART TX for device chaining
-- **NEON SIMD** — vectorized float→int audio conversion in I2S path (AArch64)
-- **Raspberry Pi 5 support** (experimental, untested)
+- **NEON SIMD** — vectorized float→int audio conversion in the I2S path (AArch64)
+- **Raspberry Pi 5 build target** (experimental, untested)
 
 **Bug fixes:**
-- Fixed operator precedence bug in AudioTask buffer sizing
-- Fixed strncpy null-termination safety in config parser and FTP server
-- Fixed LCD error logging during init
-- Fixed UI task race condition
-- Added missing WLAN firmware files (brcmfmac43430 clm_blob)
+- Operator precedence bug in AudioTask buffer sizing
+- strncpy null-termination safety in config parser, FTP server and AppleMIDI session names
+- UI task shutdown race and boot-log drain
+- `Utility::Swap()` relocated non-trivial objects byte-wise
+- LCD error logging during init
+- Buttons/rotary encoders now report as unsupported on Pi 5 instead of silently doing nothing
+
+### Provenance
+
+This fork keeps the original project history. On top of upstream v0.13.1 it carries, with authorship preserved in the commits:
+
+- fixes and features by **Fabian Schmieder (metaneutrons)** — MIDI Thru, NEON, SF3, the Pi 5 target, the circle-stdlib port and the 0.14.x bug fixes — ported as patches from [MikhailZhukov/mt32-pi](https://github.com/MikhailZhukov/mt32-pi), whose rewritten history cannot be merged directly;
+- "Patch for mingw path detect" by **Scondo**;
+- "Fix LCD log for errors while init" by **Pavel Zlatovratskii**;
+- the dependency bump to the versions listed above, including GCC 15 toolchain compatibility (`noexcept` placement new patch for Circle, `STDDEF_INCPATH` fallback).
+
+The CI/release machinery of the metaneutrons fork (release-please, lefthook, Forgejo mirror config) was not ported.
 
 ---
 
@@ -125,7 +133,7 @@ The [mt32-pi logo] was designed by and is © Dale Whinham. The terms of use for 
 - [Scondo] for dependency updates and bug fixes.
 - [stb_vorbis] by Sean Barrett for the public-domain Ogg Vorbis decoder enabling SF3 support.
 
-[Changelog]: https://github.com/metaneutrons/mt32-pi/blob/main/CHANGELOG.md
+[Changelog]: https://github.com/MikhailZhukov/mt32-pi/blob/main/CHANGELOG.md
 [circle-stdlib]: https://github.com/smuehlst/circle-stdlib
 [Circle]: https://github.com/rsta2/circle
 [Configuration file]: https://github.com/dwhinham/mt32-pi/wiki/Configuration-file
@@ -139,14 +147,14 @@ The [mt32-pi logo] was designed by and is © Dale Whinham. The terms of use for 
 [I²S Hi-Fi DACs]: https://github.com/dwhinham/mt32-pi/wiki/I%C2%B2S-DACs
 [inih]: https://github.com/benhoyt/inih
 [LCD and OLED displays]: https://github.com/dwhinham/mt32-pi/wiki/LCD-and-OLED-displays
-[License]: https://github.com/metaneutrons/mt32-pi/blob/main/LICENSE
+[License]: https://github.com/MikhailZhukov/mt32-pi/blob/main/LICENSE
 [MiSTer FPGA]: https://github.com/dwhinham/mt32-pi/wiki/MiSTer-FPGA
 [MiSTer setup]: https://github.com/dwhinham/mt32-pi/wiki/MiSTer-FPGA%3A-Setup-and-usage
 [MT-32 synthesis]: https://github.com/dwhinham/mt32-pi/wiki/MT-32-synthesis
-[mt32-pi logo]: https://github.com/metaneutrons/mt32-pi/blob/main/images/mt32pi_logo.svg
+[mt32-pi logo]: https://github.com/MikhailZhukov/mt32-pi/blob/main/images/mt32pi_logo.svg
 [mt32-pi wiki]: https://github.com/dwhinham/mt32-pi/wiki
 [Munt]: https://github.com/munt/munt
-[Releases]: https://github.com/metaneutrons/mt32-pi/releases
+[Releases]: https://github.com/MikhailZhukov/mt32-pi/releases
 [Roland GS]: https://en.wikipedia.org/wiki/Roland_GS
 [Roland MT-32]: https://en.wikipedia.org/wiki/Roland_MT-32
 [RTP-MIDI]: https://github.com/dwhinham/mt32-pi/wiki/Networking%3A-RTP-MIDI-%28AppleMIDI%29
