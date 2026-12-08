@@ -160,16 +160,13 @@ jobs:
       uses: actions/cache@v6
       with:
         path: |
-          ~/arm-gnu-toolchain-${{ env.toolchain-version }}-x86_64-arm-none-eabi
           ~/arm-gnu-toolchain-${{ env.toolchain-version }}-x86_64-aarch64-none-elf
         key: cache-arm-toolchains-${{ env.toolchain-version }}
 
     - name: Update PATH
       if: steps.cache-boot-files.outputs.cache-hit != 'true'
       run: |
-        for triplet in arm-none-eabi aarch64-none-elf; do
-          echo "$HOME/arm-gnu-toolchain-${{ env.toolchain-version }}-x86_64-${triplet}/bin" >> $GITHUB_PATH
-        done
+        echo "$HOME/arm-gnu-toolchain-${{ env.toolchain-version }}-x86_64-aarch64-none-elf/bin" >> $GITHUB_PATH
 
     - name: Download boot files and build ARM stub if not retrieved from cache
       if: steps.cache-boot-files.outputs.cache-hit != 'true'
