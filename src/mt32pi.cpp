@@ -128,6 +128,7 @@ CMT32Pi::CMT32Pi(CI2CMaster* pI2CMaster, CSPIMaster* pSPIMaster, CInterruptSyste
 	  m_pCurrentSynth(nullptr),
 	  m_pMT32Synth(nullptr),
 	  m_pSoundFontSynth(nullptr),
+	  m_pYmfmSynth(nullptr),
 	  m_bMenuLongPressConsumed(false)
 {
 	s_pThis = this;
@@ -293,11 +294,16 @@ bool CMT32Pi::Initialize(bool bSerialMIDIAvailable)
 	LCDLog(TLCDLogType::Startup, "Init FluidSynth");
 	InitSoundFontSynth();
 
+	LCDLog(TLCDLogType::Startup, "Init OPL3");
+	InitYmfmSynth();
+
 	// Set initial synthesizer
 	if (m_pConfig->SystemDefaultSynth == CConfig::TSystemDefaultSynth::MT32)
 		m_pCurrentSynth = m_pMT32Synth;
 	else if (m_pConfig->SystemDefaultSynth == CConfig::TSystemDefaultSynth::SoundFont)
 		m_pCurrentSynth = m_pSoundFontSynth;
+	else if (m_pConfig->SystemDefaultSynth == CConfig::TSystemDefaultSynth::Ymfm)
+		m_pCurrentSynth = m_pYmfmSynth;
 
 	if (!m_pCurrentSynth)
 	{
@@ -308,6 +314,8 @@ bool CMT32Pi::Initialize(bool bSerialMIDIAvailable)
 			m_pCurrentSynth = m_pMT32Synth;
 		else if (m_pSoundFontSynth)
 			m_pCurrentSynth = m_pSoundFontSynth;
+		else if (m_pYmfmSynth)
+			m_pCurrentSynth = m_pYmfmSynth;
 		else
 		{
 			LOGPANIC("No synths available; ROMs/SoundFonts not found");
@@ -436,6 +444,23 @@ bool CMT32Pi::InitSoundFontSynth()
 
 	m_pSoundFontSynth->SetUserInterface(&m_UserInterface);
 
+	return true;
+}
+
+bool CMT32Pi::InitYmfmSynth()
+{
+	assert(m_pYmfmSynth == nullptr);
+
+	m_pYmfmSynth = new CYmfmSynth(m_pConfig->AudioSampleRate);
+	if (!m_pYmfmSynth->Initialize())
+	{
+		LOGWARN("ymfm OPL3 init failed");
+		delete m_pYmfmSynth;
+		m_pYmfmSynth = nullptr;
+		return false;
+	}
+
+	m_pYmfmSynth->SetUserInterface(&m_UserInterface);
 	return true;
 }
 
@@ -1171,9 +1196,12 @@ void CMT32Pi::ProcessButtonEvent(const TButtonEvent& Event)
 
 	if (Event.Button == TButton::Button1 && !Event.bRepeat)
 	{
-		// Swap synths
+		// Swap synths (three-way cycle: MT-32 → SoundFont → OPL3 → MT-32)
 		if (m_pCurrentSynth == m_pMT32Synth)
-			SwitchSynth(TSynth::SoundFont);
+			SwitchSynth(m_pSoundFontSynth ? TSynth::SoundFont :
+			            m_pYmfmSynth     ? TSynth::Ymfm      : TSynth::MT32);
+		else if (m_pCurrentSynth == m_pSoundFontSynth)
+			SwitchSynth(m_pYmfmSynth ? TSynth::Ymfm : TSynth::MT32);
 		else
 			SwitchSynth(TSynth::MT32);
 	}
@@ -1238,6 +1266,8 @@ void CMT32Pi::SwitchSynth(TSynth NewSynth)
 		pNewSynth = m_pMT32Synth;
 	else if (NewSynth == TSynth::SoundFont)
 		pNewSynth = m_pSoundFontSynth;
+	else if (NewSynth == TSynth::Ymfm)
+		pNewSynth = m_pYmfmSynth;
 
 	if (pNewSynth == nullptr)
 	{

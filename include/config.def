@@ -102,6 +102,7 @@ END_SECTION
 
 BEGIN_SECTION(ymfm)
 CFG(bank_file,			CString,			YmfmBankFile,				""						)
+CFG(chip,			TYmfmChip,			YmfmChip,				TYmfmChip::OPL3					)
 END_SECTION
 
 CFG(mode,			TNetworkMode,			NetworkMode,				TNetworkMode::Off				)

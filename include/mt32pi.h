@@ -64,6 +64,7 @@
 #include "synth/mt32synth.h"
 #include "synth/soundfontsynth.h"
 #include "synth/synth.h"
+#include "synth/ymfmsynth.h"
 
 //#define MONITOR_TEMPERATURE
 
@@ -113,6 +114,7 @@ private:
 	bool InitNetwork();
 	bool InitMT32Synth();
 	bool InitSoundFontSynth();
+	bool InitYmfmSynth();
 
 	// Tasks for specific CPU cores
 	void MainTask();
@@ -214,6 +216,7 @@ private:
 	CSynthBase* m_pCurrentSynth;
 	CMT32Synth* m_pMT32Synth;
 	CSoundFontSynth* m_pSoundFontSynth;
+	CYmfmSynth* m_pYmfmSynth;
 
 	// Menu long-press tracking
 	bool m_bMenuLongPressConsumed;
