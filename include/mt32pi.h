@@ -138,7 +138,17 @@ private:
 	void SwitchSoundFont(size_t nIndex);
 	void DeferSwitchSoundFont(size_t nIndex);
 	void SetMasterVolume(s32 nVolume);
+
+public:
+	// Menu-facing API (CUserInterface::EnterMenu receives a CMT32Pi*)
 	int GetMasterVolume() const { return static_cast<int>(m_nMasterVolume); }
+	bool SetMasterVolumePercent(int nVolume)
+	{
+		SetMasterVolume(Utility::Clamp(nVolume, 0, 100));
+		return true;
+	}
+
+private:
 
 	const char* GetNetworkDeviceShortName() const;
 	void LEDOn();

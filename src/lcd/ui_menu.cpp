@@ -9,7 +9,10 @@
 
 #include <circle/logger.h>
 
+#include <circle/serial.h>
+
 #include "lcd/ui.h"
+#include "mt32pi.h"
 #include "synth/mt32synth.h"
 #include "synth/soundfontsynth.h"
 #include "synth/ymfmsynth.h"
@@ -33,7 +36,6 @@ static size_t GetMenuItemCount(const CSynthBase* pCurrent,
 	if (pCurrent == pSF && pSF)    n = 12;
 	else if (pCurrent == pMT32 && pMT32) n = 12;
 	else if (pCurrent && pCurrent->GetType() == TSynth::Ymfm) n = 3;
-	if (n > 0 && pMT32Pi) n += MixerMenuItems;
 	return n;
 }
 
@@ -232,16 +234,6 @@ void CUserInterface::EnterMenu(CSoundFontSynth* pSF, CMT32Synth* pMT32,
 		m_nMenuYmfmVol = pMT32Pi ? pMT32Pi->GetMasterVolume() : 100;
 	}
 
-	// Initialize mixer values
-	if (pMT32Pi)
-	{
-		const auto ms = pMT32Pi->GetMixerStatus();
-		m_bMenuMixerEnabled  = ms.bEnabled;
-		m_nMenuMixerPreset   = ms.nPreset;
-		m_nMenuMixerMT32Vol  = static_cast<int>(ms.fMT32Volume * 100.0f + 0.5f);
-		m_nMenuMixerFluidVol = static_cast<int>(ms.fFluidVolume * 100.0f + 0.5f);
-	}
-
 	m_State = TState::InMenu;
 }
 
@@ -262,32 +254,7 @@ bool CUserInterface::MenuEncoderEvent(s8 nDelta)
 
 	if (m_bMenuEditing)
 	{
-		// Mixer items (appended after synth items)
-		const size_t nSynthItems = m_pMenuMT32Pi ? (nItems - MixerMenuItems) : nItems;
-		if (m_nMenuCursor >= nSynthItems && m_pMenuMT32Pi)
-		{
-			switch (m_nMenuCursor - nSynthItems)
-			{
-			case 0: // Mixer ON/OFF
-				m_bMenuMixerEnabled = !m_bMenuMixerEnabled;
-				m_pMenuMT32Pi->SetMixerEnabled(m_bMenuMixerEnabled);
-				break;
-			case 1: // Preset (0-3)
-				m_nMenuMixerPreset = (m_nMenuMixerPreset + nDelta + 4) % 4;
-				m_pMenuMT32Pi->SetMixerPreset(m_nMenuMixerPreset);
-				break;
-			case 2: // MT32 Vol [0-100]
-				m_nMenuMixerMT32Vol = Utility::Clamp(m_nMenuMixerMT32Vol + nDelta, 0, 100);
-				m_pMenuMT32Pi->SetMixerEngineVolume("mt32", m_nMenuMixerMT32Vol);
-				break;
-			case 3: // Fluid Vol [0-100]
-				m_nMenuMixerFluidVol = Utility::Clamp(m_nMenuMixerFluidVol + nDelta, 0, 100);
-				m_pMenuMT32Pi->SetMixerEngineVolume("fluidsynth", m_nMenuMixerFluidVol);
-				break;
-			default: break;
-			}
-		}
-		else if (m_pMenuYmfm && m_pMenuCurrentSynth == m_pMenuYmfm && m_pMenuMT32Pi)
+		if (m_pMenuYmfm && m_pMenuCurrentSynth == m_pMenuYmfm && m_pMenuMT32Pi)
 		{
 			switch (m_nMenuCursor)
 			{
@@ -516,27 +483,7 @@ void CUserInterface::DrawMenu(CLCD& LCD) const
 		const char* pLabel = nullptr;
 		char valBuf[7] = "";
 
-		if (nItemIdx >= nSynthItems)
-		{
-			// Mixer item
-			const size_t nMixerIdx = nItemIdx - nSynthItems;
-			pLabel = GetMixerMenuItemLabel(nMixerIdx);
-			switch (nMixerIdx)
-			{
-			case 0: snprintf(valBuf, sizeof(valBuf), "%s", m_bMenuMixerEnabled ? "ON" : "OFF"); break;
-			case 1:
-			{
-				static const char* presets[] = { "MT32", "Fluid", "Split", "Cust" };
-				snprintf(valBuf, sizeof(valBuf), "%s",
-					(m_nMenuMixerPreset >= 0 && m_nMenuMixerPreset < 4) ? presets[m_nMenuMixerPreset] : "?");
-				break;
-			}
-			case 2: snprintf(valBuf, sizeof(valBuf), "%d%%", m_nMenuMixerMT32Vol); break;
-			case 3: snprintf(valBuf, sizeof(valBuf), "%d%%", m_nMenuMixerFluidVol); break;
-			default: break;
-			}
-		}
-		else if (m_pMenuYmfm && m_pMenuCurrentSynth == m_pMenuYmfm)
+		if (m_pMenuYmfm && m_pMenuCurrentSynth == m_pMenuYmfm)
 		{
 			// OPL3 items — label + value inline
 			static const char* opl3Labels[] = { "Bank", "Chip", "Volume" };
@@ -552,27 +499,11 @@ void CUserInterface::DrawMenu(CLCD& LCD) const
 		else
 		{
 			pLabel = GetMenuItemLabel(m_pMenuCurrentSynth, m_pMenuSF, m_pMenuMT32, nItemIdx);
-			FormatMenuValue(valBuf, sizeof(valBuf),
-			                m_pMenuCurrentSynth, m_pMenuSF, m_pMenuMT32,
-			                nItemIdx,
-			                m_fMenuGain,
-			                m_bMenuReverbActive, m_fMenuReverbRoomSize, m_fMenuReverbLevel,
-			                m_fMenuReverbDamping, m_fMenuReverbWidth,
-			                m_bMenuChorusActive, m_fMenuChorusDepth,
-			                m_fMenuChorusLevel, m_nMenuChorusVoices, m_fMenuChorusSpeed,
-			                m_nMenuROMSet, m_nMenuSoundFont,
-			                m_fMenuMT32Gain, m_fMenuMT32ReverbGain,
-			                m_bMenuMT32ReverbEnabled,
-			                m_bMenuMT32NiceAmpRamp, m_bMenuMT32NicePanning, m_bMenuMT32NicePartMix,
-			                m_nMenuMT32DACMode, m_nMenuMT32MIDIDelay,
-			                m_nMenuMT32AnalogMode, m_nMenuMT32RendererType,
-			                m_nMenuMT32PartialCount);
 		}
 
 		if (!pLabel)
 			break;
 
-		char valBuf[7] = "";
 		FormatMenuValue(valBuf, sizeof(valBuf),
 		                m_pMenuCurrentSynth, m_pMenuSF, m_pMenuMT32,
 		                nItemIdx,

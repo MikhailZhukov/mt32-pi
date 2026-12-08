@@ -105,6 +105,7 @@ CFG(bank_file,			CString,			YmfmBankFile,				""						)
 CFG(chip,			TYmfmChip,			YmfmChip,				TYmfmChip::OPL3					)
 END_SECTION
 
+BEGIN_SECTION(network)
 CFG(mode,			TNetworkMode,			NetworkMode,				TNetworkMode::Off				)
 CFG(dhcp,			bool,				NetworkDHCP,				true						)
 CFG(ip_address,			CIPAddress,			NetworkIPAddress,			0xc0a80164					)
