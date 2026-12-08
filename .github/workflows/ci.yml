@@ -1,35 +1,37 @@
-name: mt32-pi CI
+name: pim-32 CI
 
 on: [push, pull_request]
 
 env:
-  toolchain-version: 14.2.rel1
-  python-version: 3.11
+  toolchain-version: 15.2.rel1
+  python-version: "3.13"
 
 jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v4.5.0
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.python-version }}
 
-      - uses: psf/black@stable
+      # Pinned: --preview style changes between Black releases
+      - uses: psf/black@26.10.1
         with:
           options: --check --diff --preview
           src: scripts
+          version: "26.10.1"
 
-      - uses: isort/isort-action@master
+      - uses: isort/isort-action@v1.1.1
         with:
             sortPaths: scripts
 
-      - uses: py-actions/flake8@v2
+      - uses: py-actions/flake8@v2.3.0
         with:
           path: scripts
 
-      - uses: ludeeus/action-shellcheck@master
+      - uses: ludeeus/action-shellcheck@2.0.0
         with:
           scandir: scripts
 
@@ -39,21 +41,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        board: [pi2, pi3-64, pi4-64, pi5]
+        board: [pi3-64, pi4-64, pi5]
+        package: [true]
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v7
 
     - name: Fetch submodules
       run: make submodules
 
+    # newlib 4.5.0 (circle-stdlib v21) builds libgloss docs and needs makeinfo.
+    - name: Install host build dependencies
+      run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config texinfo
+
     - name: Setup ccache
-      uses: hendrikmuhs/ccache-action@v1.2
+      uses: hendrikmuhs/ccache-action@v1.2.24
       with:
         key: ${{ env.toolchain-version }}-${{ matrix.board }}
 
     - name: Cache ARM toolchains
       id: cache-toolchains
-      uses: actions/cache@v3
+      uses: actions/cache@v6
       with:
         path: |
           ~/arm-gnu-toolchain-${{ env.toolchain-version }}-x86_64-arm-none-eabi
@@ -82,42 +89,126 @@ jobs:
       run: make -j BOARD=${{ matrix.board }}
 
     - name: Upload built kernel
-      uses: actions/upload-artifact@v3
+      if: matrix.package
+      uses: actions/upload-artifact@v7
       with:
-        name: kernels
+        name: kernels-${{ matrix.board }}
         path: kernel*.img
 
     - name: Build (HDMI console)
+      if: matrix.package
       run: make clean && make -j BOARD=${{ matrix.board }} HDMI_CONSOLE=1
 
-    - name: Upload built kernel
-      uses: actions/upload-artifact@v3
+    - name: Upload built kernel (HDMI console)
+      if: matrix.package
+      uses: actions/upload-artifact@v7
       with:
-        name: kernels-hdmi
+        name: kernels-hdmi-${{ matrix.board }}
         path: kernel*.img
+
+  # pim-32's own sources built natively on Linux against a fake Circle, with
+  # FluidSynth and Munt built like the kernel's; see tests/host/README.md
+  host-tests:
+    runs-on: ubuntu-latest
+    name: host-tests-${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: tsan
+            sanitize: thread
+          - name: asan-ubsan
+            sanitize: address;undefined
+    steps:
+    - uses: actions/checkout@v7
+
+    # Only the synth libraries and inih; Circle isn't needed
+    - name: Fetch submodules
+      run: |
+        git submodule update --init --depth 1 external/munt external/fluidsynth external/inih
+        git -C external/fluidsynth submodule update --init --depth 1 gcem
+
+    - name: Install host build dependencies
+      run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build
+
+    # The runner kernel's 32-bit mmap randomisation breaks the sanitizer runtimes
+    - name: Lower ASLR entropy for the sanitizers
+      run: sudo sysctl -w vm.mmap_rnd_bits=28
+
+    - name: Setup ccache
+      uses: hendrikmuhs/ccache-action@v1.2.24
+      with:
+        key: host-tests-${{ matrix.name }}
+
+    - name: Configure
+      run: >
+        cmake -S tests/host -B build-host -G Ninja
+        -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
+        -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+        "-DPIM32_SANITIZE=${{ matrix.sanitize }}"
+
+    - name: Build
+      run: cmake --build build-host
+
+    - name: Test
+      run: ctest --test-dir build-host --output-on-failure -j 2
+
+  # Clang thread-safety analysis over pim-32's sources: touching lock-guarded
+  # state without the lock fails the build (include/threadsafety.h)
+  thread-safety:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Fetch submodules
+      run: |
+        git submodule update --init --depth 1 external/munt external/fluidsynth external/inih
+        git -C external/fluidsynth submodule update --init --depth 1 gcem
+
+    - name: Install host build dependencies
+      run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build clang
+
+    - name: Configure
+      run: >
+        cmake -S tests/host -B build-thread-safety -G Ninja
+        -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
+        -DPIM32_SANITIZE= -DPIM32_THREAD_SAFETY=ON
+
+    - name: Clang -Wthread-safety
+      run: cmake --build build-thread-safety --target thread_safety
 
   package:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
+      # GeneralUser GS v2.0.3 (docs r6), pinned by commit; update checksums when bumping
+      gugs-commit: 684543d5e5efaef08d02be50dcda8d552478fa60
       boot-home: external/circle-stdlib/libs/circle/boot
       wlan-home: external/circle-stdlib/libs/circle/addon/wlan
 
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v7
 
     - name: Fetch submodules
       run: make submodules
 
     - name: Cache boot files
       id: cache-boot-files
-      uses: actions/cache@v3
+      uses: actions/cache@v6
       with:
         path: |
           sdcard/armstub8-rpi4.bin
           sdcard/bcm2711-rpi-4-b.dtb
           sdcard/bcm2711-rpi-400.dtb
           sdcard/bcm2711-rpi-cm4.dtb
+          sdcard/bcm2712-rpi-5-b.dtb
+          sdcard/bcm2712d0-rpi-5-b.dtb
+          sdcard/bcm2712-rpi-500.dtb
+          sdcard/bcm2712-rpi-cm5-cm5io.dtb
+          sdcard/bcm2712-rpi-cm5l-cm5io.dtb
+          sdcard/overlays/bcm2712d0.dtbo
           sdcard/bootcode.bin
           sdcard/COPYING.linux
           sdcard/fixup_cd.dat
@@ -125,18 +216,20 @@ jobs:
           sdcard/LICENCE.broadcom
           sdcard/start_cd.elf
           sdcard/start4cd.elf
-        key: cache-boot-files-${{ hashFiles(join(env.boot-home, '/Makefile')) }}
+        # Bump the suffix when the file list above changes, or a stale cache hit skips new files
+        key: cache-boot-files-v2-${{ hashFiles(join(env.boot-home, '/Makefile')) }}
 
     - name: Cache WLAN firmware
       id: cache-wlan-firmware
-      uses: actions/cache@v3
+      uses: actions/cache@v6
       with:
         path: sdcard/firmware
-        key: cache-wlan-firmware-${{ hashFiles(join(env.wlan-home, '/firmware/Makefile')) }}
+        # Bump the suffix when the file list below changes, or a stale cache hit skips new files
+        key: cache-wlan-firmware-v2-${{ hashFiles(join(env.wlan-home, '/firmware/Makefile')) }}
 
     - name: Cache ARM toolchains
       if: steps.cache-boot-files.outputs.cache-hit != 'true'
-      uses: actions/cache@v3
+      uses: actions/cache@v6
       with:
         path: |
           ~/arm-gnu-toolchain-${{ env.toolchain-version }}-x86_64-arm-none-eabi
@@ -158,6 +251,11 @@ jobs:
             ${{ env.boot-home }}/bcm2711-rpi-4-b.dtb \
             ${{ env.boot-home }}/bcm2711-rpi-400.dtb \
             ${{ env.boot-home }}/bcm2711-rpi-cm4.dtb \
+            ${{ env.boot-home }}/bcm2712-rpi-5-b.dtb \
+            ${{ env.boot-home }}/bcm2712d0-rpi-5-b.dtb \
+            ${{ env.boot-home }}/bcm2712-rpi-500.dtb \
+            ${{ env.boot-home }}/bcm2712-rpi-cm5-cm5io.dtb \
+            ${{ env.boot-home }}/bcm2712-rpi-cm5l-cm5io.dtb \
             ${{ env.boot-home }}/bootcode.bin \
             ${{ env.boot-home }}/COPYING.linux \
             ${{ env.boot-home }}/fixup_cd.dat \
@@ -166,21 +264,33 @@ jobs:
             ${{ env.boot-home }}/start_cd.elf \
             ${{ env.boot-home }}/start4cd.elf \
             sdcard
+        # Pi 5 (BCM2712 D0 stepping) needs this overlay; firmware is in its EEPROM
+        mkdir -p sdcard/overlays
+        cp ${{ env.boot-home }}/bcm2712d0.dtbo sdcard/overlays
 
     - name: Download WLAN firmware if not retrieved from cache
       if: steps.cache-wlan-firmware.outputs.cache-hit != 'true'
       run: |
         mkdir -p sdcard/firmware
         make -C ${{ env.wlan-home }}/firmware
-        cp  ${{ env.wlan-home }}/firmware/LICENCE.broadcom_bcm43xx \
-            ${{ env.wlan-home }}/firmware/brcmfmac43430-sdio.bin \
+        # Since Circle Step 50 the firmware comes from RPi-Distro/firmware-nonfree's
+        # debian/config/brcm80211 tree, which has no standalone licence file; its
+        # licence terms are in debian/copyright at the same commit.
+        fw_commit=$(sed -n 's/^FIRMWARE ?= //p' ${{ env.wlan-home }}/firmware/Makefile)
+        curl -fsSL -o sdcard/firmware/LICENCE.firmware-nonfree \
+            "https://raw.githubusercontent.com/RPi-Distro/firmware-nonfree/${fw_commit}/debian/copyright"
+        cp  ${{ env.wlan-home }}/firmware/brcmfmac43430-sdio.bin \
             ${{ env.wlan-home }}/firmware/brcmfmac43430-sdio.txt \
+            ${{ env.wlan-home }}/firmware/brcmfmac43430-sdio.clm_blob \
             ${{ env.wlan-home }}/firmware/brcmfmac43436-sdio.bin \
             ${{ env.wlan-home }}/firmware/brcmfmac43436-sdio.txt \
             ${{ env.wlan-home }}/firmware/brcmfmac43436-sdio.clm_blob \
             ${{ env.wlan-home }}/firmware/brcmfmac43455-sdio.bin \
             ${{ env.wlan-home }}/firmware/brcmfmac43455-sdio.txt \
             ${{ env.wlan-home }}/firmware/brcmfmac43455-sdio.clm_blob \
+            "${{ env.wlan-home }}/firmware/brcmfmac43455-sdio.raspberrypi,5-model-b.bin" \
+            "${{ env.wlan-home }}/firmware/brcmfmac43455-sdio.raspberrypi,5-model-b.txt" \
+            "${{ env.wlan-home }}/firmware/brcmfmac43455-sdio.raspberrypi,5-model-b.clm_blob" \
             ${{ env.wlan-home }}/firmware/brcmfmac43456-sdio.bin \
             ${{ env.wlan-home }}/firmware/brcmfmac43456-sdio.txt \
             ${{ env.wlan-home }}/firmware/brcmfmac43456-sdio.clm_blob \
@@ -188,64 +298,76 @@ jobs:
 
     - name: Cache GeneralUser GS SoundFont
       id: cache-generaluser-gs
-      uses: actions/cache@v3
+      uses: actions/cache@v6
       with:
-        path: GeneralUser GS v1.511
-        key: cache-generaluser-gs-1.511
+        path: generaluser-gs
+        key: cache-generaluser-gs-${{ env.gugs-commit }}
 
     - name: Download GeneralUser GS SoundFont if not retrieved from cache
       if: steps.cache-generaluser-gs.outputs.cache-hit != 'true'
       run: |
-        sudo pip install gdown
-        gdown -q https://drive.google.com/uc?id=1ypgJwuHqqXx-jeCXLRFqgBAEemJZnDrj
-        unzip "GeneralUser GS v1.511.zip"
+        mkdir -p generaluser-gs
+        base="https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/${{ env.gugs-commit }}"
+        curl -fsSL -o "generaluser-gs/GeneralUser-GS.sf2" "$base/GeneralUser-GS.sf2"
+        curl -fsSL -o "generaluser-gs/CHANGELOG.md" "$base/documentation/CHANGELOG.md"
+        curl -fsSL -o "generaluser-gs/LICENSE.txt" "$base/documentation/LICENSE.txt"
+        cat > generaluser-gs.sha256 <<'SUMS'
+        9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe  generaluser-gs/GeneralUser-GS.sf2
+        2ed3138c31d43c8a36e106703679e3ec88bf579da7c34051bd9531ec08939b44  generaluser-gs/CHANGELOG.md
+        7b32efefdf95ce38a043799f0659853ddc00fbaa14d8c50f0aca16b9b8b405be  generaluser-gs/LICENSE.txt
+        SUMS
+        sha256sum -c generaluser-gs.sha256
 
     - name: Retrieve built kernels
-      uses: actions/download-artifact@v3
+      uses: actions/download-artifact@v8
       with:
-        name: kernels
+        pattern: kernels-pi*
+        merge-multiple: true
         path: sdcard
 
     - name: Add extra files to SD card directory
       run: |
         mkdir sdcard/docs
-        cp "GeneralUser GS v1.511/GeneralUser GS v1.511.sf2" sdcard/soundfonts
-        cp "GeneralUser GS v1.511/CHANGELOG.md" sdcard/docs/CHANGELOG.GeneralUserGS
-        cp "GeneralUser GS v1.511/LICENSE.txt" sdcard/docs/LICENSE.GeneralUserGS
+        cp generaluser-gs/GeneralUser-GS.sf2 "sdcard/soundfonts/GeneralUser GS v2.0.3.sf2"
+        cp generaluser-gs/CHANGELOG.md sdcard/docs/CHANGELOG.GeneralUserGS
+        cp generaluser-gs/LICENSE.txt sdcard/docs/LICENSE.GeneralUserGS
         cp LICENSE sdcard/docs
         cp README.md sdcard/docs
 
     - name: Upload SD card archive
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v7
       with:
         name: sdcard
         path: sdcard
 
     - name: Get version (git tag)
-      if: startsWith(github.ref, 'refs/tags/')
+      if: startsWith(github.ref, 'refs/tags/v')
       id: get_version
-      run: echo ::set-output name=version::${GITHUB_REF#refs/tags/v}
+      run: echo "version=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
 
     - name: Create release package
-      if: startsWith(github.ref, 'refs/tags/')
-      run: cd sdcard; zip -r ../mt32-pi-${{ steps.get_version.outputs.version }}.zip *
+      if: startsWith(github.ref, 'refs/tags/v')
+      run: cd sdcard; zip -r ../pim-32-${{ steps.get_version.outputs.version }}.zip *
+
+    - name: Extract release notes from CHANGELOG
+      if: startsWith(github.ref, 'refs/tags/v')
+      env:
+        VERSION: ${{ steps.get_version.outputs.version }}
+      run: |
+        awk -v ver="$VERSION" '
+          /^## \[/ { if (found) exit; if (index($0, "## [" ver "]") == 1) { found = 1; next } }
+          found
+        ' CHANGELOG.md > release-notes.md
+        if ! grep -q '[^[:space:]]' release-notes.md; then
+          echo "No CHANGELOG.md entry found for version $VERSION" >&2
+          exit 1
+        fi
+        cat release-notes.md
 
     - name: Release
-      uses: docker://antonyurchenko/git-release:latest
-      if: startsWith(github.ref, 'refs/tags/')
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        DRAFT_RELEASE: "false"
-        PRE_RELEASE: "false"
-        CHANGELOG_FILE: "CHANGELOG.md"
-        ALLOW_EMPTY_CHANGELOG: "false"
+      if: startsWith(github.ref, 'refs/tags/v')
+      uses: softprops/action-gh-release@v3
       with:
-        args: |
-            mt32-pi-*.zip
-
-    - name: Notify Discord servers of release
-      if: startsWith(github.ref, 'refs/tags/')
-      run: |
-        sudo pip3 install keepachangelog discord-webhook
-        .github/scripts/discord_notify.py ${{ secrets.MISTER_DISCORD_WEBHOOK }} ${{ steps.get_version.outputs.version }}
-        .github/scripts/discord_notify.py ${{ secrets.FPGAMING_DISCORD_WEBHOOK }} ${{ steps.get_version.outputs.version }}
+        name: pim-32 v${{ steps.get_version.outputs.version }}
+        body_path: release-notes.md
+        files: pim-32-*.zip
