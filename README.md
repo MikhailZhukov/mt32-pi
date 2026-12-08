@@ -46,7 +46,7 @@ This is a community-maintained fork of [dwhinham/mt32-pi](https://github.com/dwh
 This fork keeps the original project history. On top of upstream v0.13.1 it carries, with authorship preserved in the commits:
 
 - fixes and features by **Fabian Schmieder (metaneutrons)** — MIDI Thru, NEON, SF3, the Pi 5 target, the circle-stdlib port and the 0.14.x bug fixes — ported as patches from [MikhailZhukov/mt32-pi](https://github.com/MikhailZhukov/mt32-pi), whose rewritten history cannot be merged directly;
-- "Patch for mingw path detect" by **Scondo**;
+- "Patch for mingw path detect" and the strncpy null-termination fixes in `src/config.cpp`/`src/net/ftpworker.cpp` by **Scondo**;
 - "Fix LCD log for errors while init" by **Pavel Zlatovratskii**;
 - the dependency bump to the versions listed above, including GCC 15 toolchain compatibility (`noexcept` placement new patch for Circle, `STDDEF_INCPATH` fallback).
 
