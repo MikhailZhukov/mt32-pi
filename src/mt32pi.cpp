@@ -1220,6 +1220,8 @@ void CMT32Pi::ProcessButtonEvent(const TButtonEvent& Event)
 				const size_t nNext = (m_pYmfmSynth->GetCurrentBankIndex() + 1) % nBanks;
 				if (m_pYmfmSynth->SwitchBank(nNext))
 					LCDLog(TLCDLogType::Notice, m_pYmfmSynth->GetBankName());
+				else
+					LCDLog(TLCDLogType::Error, "Bank load failed!");
 			}
 		}
 		else
@@ -1283,7 +1285,8 @@ void CMT32Pi::SwitchSynth(TSynth NewSynth)
 
 	m_pCurrentSynth->AllSoundOff();
 	m_pCurrentSynth = pNewSynth;
-	const char* pMode = NewSynth == TSynth::MT32 ? "MT-32 mode" : "SoundFont mode";
+	const char* pMode = NewSynth == TSynth::MT32    ? "MT-32 mode"    :
+	                    NewSynth == TSynth::Ymfm    ? "OPL3 mode"     : "SoundFont mode";
 	LOGNOTE("Switching to %s", pMode);
 	LCDLog(TLCDLogType::Notice, pMode);
 }

@@ -5,6 +5,7 @@
 
 #include <circle/logger.h>
 #include <circle/util.h>
+#include <stdio.h>
 
 #include "config.h"
 #include "lcd/ui.h"
@@ -1286,10 +1287,20 @@ void CYmfmSynth::ReportStatus() const
 
 void CYmfmSynth::UpdateLCD(CLCD& LCD, unsigned int nTicks)
 {
-    const u8 nBarHeight = LCD.Height();
+    const u8 nHeight = LCD.Height();
+    const u8 nBarHeight = LCD.GetType() == CLCD::TType::Character ? nHeight - 1 : nHeight;
     float ChannelLevels[16], PeakLevels[16];
     m_MIDIMonitor.GetChannelLevels(nTicks, ChannelLevels, PeakLevels, 1 << PERCUSSION_CHANNEL);
     CUserInterface::DrawChannelLevels(LCD, nBarHeight, ChannelLevels, PeakLevels, 16, true);
+
+    // Status row on character LCDs, otherwise the previous synth's text stays
+    if (LCD.GetType() == CLCD::TType::Character)
+    {
+        char Buffer[21];
+        snprintf(Buffer, sizeof(Buffer), "%s:%.8s",
+                 m_eChipMode == TOplChipMode::OPL3 ? "OPL3" : "OPL2", m_szBankName);
+        LCD.Print(Buffer, 0, nHeight - 1, true, false);
+    }
 }
 
 const char* CYmfmSynth::GetChannelInstrumentName(u8 nChannel)
