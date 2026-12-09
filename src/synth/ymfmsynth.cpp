@@ -603,51 +603,54 @@ bool CYmfmSynth::LoadWOPLBank(const char* pPath)
         return false;
     }
 
-    // Magic: "WOPL3-BANK" (10 bytes, no null in file)
-    char magic[10];
-    if (fread(magic, 1, 10, pFile) != 10 || memcmp(magic, "WOPL3-BANK", 10) != 0)
+    // Header (WOPL spec): "WOPL3-BANK\0" (11) | version u16 LE |
+    // MBanks u16 BE | PBanks u16 BE | global flags (1) | volume model (1)
+    // = 19 bytes, then per-bank meta-data (v2+): 34 bytes x (MBanks+PBanks).
+    // Note: the previous parser read the version/counts at the wrong offset
+    // (the magic is 11 bytes, not 10, and the counts are big-endian), which
+    // rejected every real WOPL file; only the OP2 path ever worked.
+    uint8_t hdr[19];
+    if (fread(hdr, 1, sizeof(hdr), pFile) != sizeof(hdr) ||
+        memcmp(hdr, "WOPL3-BANK", 10) != 0 || hdr[10] != 0)
     {
         LOGWARN("WOPL bank '%s': bad magic - using built-in GM bank", pPath);
         fclose(pFile);
         return false;
     }
 
-    // version (uint16 LE), count_melodic (uint16 LE), count_perc (uint16 LE)
-    uint8_t hdr[6];
-    if (fread(hdr, 1, 6, pFile) != 6)
+    const unsigned nVersion = hdr[11] | (hdr[12] << 8);
+    const unsigned nMelodic = (hdr[13] << 8) | hdr[14];   // big-endian
+    const unsigned nPerc    = (hdr[15] << 8) | hdr[16];   // big-endian
+
+    if (nVersion < 1 || nVersion > 3 || nMelodic == 0)
     {
+        LOGWARN("WOPL bank '%s': unsupported version %u or no melodic banks", pPath, nVersion);
         fclose(pFile);
         return false;
     }
-    uint16_t version  = (uint16_t)(hdr[0] | (hdr[1] << 8));
-    uint16_t nMelodic = (uint16_t)(hdr[2] | (hdr[3] << 8));
 
-    if (version != 2 || nMelodic == 0)
-    {
-        LOGWARN("WOPL bank '%s': unsupported version %u or no melodic banks", pPath, version);
-        fclose(pFile);
-        return false;
-    }
-    uint16_t nPerc = (uint16_t)(hdr[4] | (hdr[5] << 8));
+    // Instrument entries are 62 bytes up to v2, 66 bytes since v3
+    const size_t nInsSize = nVersion >= 3 ? 66 : 62;
 
-    // skip global_flags + chip_type (2 bytes) + all bank name headers (34 bytes each)
-    if (fseek(pFile, 2 + (long)(nMelodic + nPerc) * 34, SEEK_CUR) != 0)
+    // Skip bank meta-data (present since v2)
+    if (nVersion >= 2 &&
+        fseek(pFile, (long)(nMelodic + nPerc) * 34, SEEK_CUR) != 0)
     {
         fclose(pFile);
         return false;
     }
 
-    // Read 128 melodic instruments from bank 0
-    // Each instrument is 63 bytes:
-    //  [0..31] name, [32] note_offset1, [33] note_offset2, [34] perc_voice_num,
-    //  [35] inst_flags, [36] second_detune,
-    //  [37..41] op0 (modulator), [42..46] op1 (carrier),
-    //  [47..56] op2+op3 (4-op, ignored), [57] fb_conn1, [58] fb_conn2,
-    //  [59..60] delay_on, [61..62] delay_off
+    // Read 128 melodic instruments from bank 0. Entry layout:
+    //  [0..31] name, [32..33] key offset 1 (BE), [34..35] key offset 2 (BE),
+    //  [36] velocity offset, [37] 2nd voice detune, [38] percussion key,
+    //  [39] flags, [40] fb/conn 1, [41] fb/conn 2,
+    //  [42..46] op1, [47..51] op2, [52..56] op3, [57..61] op4
+    //  (5 bytes each: char, ksl/tl, attack/decay, sustain/release, wave);
+    //  v3 appends [62..63] delay on, [64..65] delay off — ignored here.
     for (unsigned i = 0; i < 128; ++i)
     {
-        uint8_t inst[63];
-        if (fread(inst, 1, 63, pFile) != 63)
+        uint8_t inst[66];
+        if (fread(inst, 1, nInsSize, pFile) != nInsSize)
         {
             LOGWARN("WOPL bank '%s': truncated at instrument %u - reverting to GM", pPath, i);
             fclose(pFile);
@@ -655,18 +658,18 @@ bool CYmfmSynth::LoadWOPLBank(const char* pPath)
             return false;
         }
         TOpl3Patch& p = m_Patches[i];
-        p.modChar     = inst[37];
-        p.carChar     = inst[42];
-        p.modScaleLev = inst[38];
-        p.carScaleLev = inst[43];
-        p.modAttDec   = inst[39];
-        p.carAttDec   = inst[44];
-        p.modSusRel   = inst[40];
-        p.carSusRel   = inst[45];
-        p.modWave     = inst[41];
-        p.carWave     = inst[46];
-        p.feedback    = inst[57];
-        p.noteOffset  = (int8_t)inst[32];
+        p.modChar     = inst[42];
+        p.carChar     = inst[47];
+        p.modScaleLev = inst[43];
+        p.carScaleLev = inst[48];
+        p.modAttDec   = inst[44];
+        p.carAttDec   = inst[49];
+        p.modSusRel   = inst[45];
+        p.carSusRel   = inst[50];
+        p.modWave     = inst[46];
+        p.carWave     = inst[51];
+        p.feedback    = inst[40];
+        p.noteOffset  = (int8_t)((inst[32] << 8) | inst[33]);  // key offset 1
     }
 
     fclose(pFile);
