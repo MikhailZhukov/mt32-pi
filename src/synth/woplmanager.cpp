@@ -3,7 +3,8 @@
 //
 // mt32-pi - A baremetal MIDI synthesizer for Raspberry Pi
 //
-// Scans SD and USB root directories for *.wopl OPL3 bank files.
+// Scans the "banks" directory of the SD card and of a connected USB drive
+// for *.wopl / *.op2 OPL bank files, like soundfonts/ and roms/.
 //
 
 #include <circle/logger.h>
@@ -15,6 +16,7 @@
 LOGMODULE("woplmanager");
 
 static const char* const Disks[] = { "SD", "USB" };
+static const char BankDirectory[] = "banks";
 
 CWoplBankManager::CWoplBankManager()
 	: m_nBanks(0)
@@ -36,8 +38,8 @@ bool CWoplBankManager::ScanBanks()
 
 	for (auto pDisk : Disks)
 	{
-		// Scan the root directory of each disk
-		DirPath.Format("%s:", pDisk);
+		// Scan the banks/ directory of each disk
+		DirPath.Format("%s:/%s", pDisk, BankDirectory);
 		Result = f_findfirst(&Dir, &FileInfo, DirPath, "*");
 
 		while (Result == FR_OK && *FileInfo.fname && m_nBanks < MaxBanks)
@@ -47,7 +49,7 @@ bool CWoplBankManager::ScanBanks()
 				if (IsSupportedExtension(FileInfo.fname))
 				{
 					CString FullPath;
-					FullPath.Format("%s:/%s", pDisk, FileInfo.fname);
+					FullPath.Format("%s/%s", static_cast<const char*>(DirPath), FileInfo.fname);
 					CheckBank(FullPath, FileInfo.fname);
 				}
 			}
