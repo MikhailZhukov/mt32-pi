@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Serial MIDI output (software thru) is sent byte-for-byte; Circle's
   default ONLCR translation used to insert 0x0D after every 0x0A data
   byte (malandante).
+- Onboard Ethernet on the Pi 3B+ was disabled by EXCLUDE_USB_NET and
+  panicked at boot; the SMSC LAN driver is now kept compiled.
 - GCC 15 compatibility: placement new declared `noexcept` to match the
   toolchain (patch applied to Circle during build), `STDDEF_INCPATH`
   fallback in Kernel.mk, `-Wparentheses` cleanups.
