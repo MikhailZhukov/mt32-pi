@@ -942,7 +942,16 @@ void CMT32Pi::UpdateNetwork()
 
 	bool bNetIsRunning = m_pNet->IsRunning();
 	if (m_pConfig->NetworkMode == CConfig::TNetworkMode::Ethernet)
+	{
+		// The onboard SMSC LAN chip sits behind the USB hub and may not be
+		// enumerated yet when CNetSubSystem::Initialize(false) returns.
+		if (!m_pNetDevice)
+			m_pNetDevice = CNetDevice::GetNetDevice(NetDeviceTypeEthernet);
+		if (!m_pNetDevice)
+			return;
+
 		bNetIsRunning &= m_pNetDevice->IsLinkUp();
+	}
 	else if (m_pConfig->NetworkMode == CConfig::TNetworkMode::WiFi)
 		bNetIsRunning &= m_WPASupplicant.IsConnected();
 
