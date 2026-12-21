@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Step 51.1.1), FluidSynth 2.6.3, mt32emu 2.8.6, inih r63, GeneralUser GS 2.0.3.
 - Installer/updater now fetch releases from this fork.
 - CI workflow modernized (macroexp), board matrix matches this fork.
+- ARM GNU toolchain updated to 16.2.rel1 (GCC 16.2.1) in CI and local builds.
 
 ### Fixed
 - Serial MIDI output (software thru) is sent byte-for-byte; Circle's

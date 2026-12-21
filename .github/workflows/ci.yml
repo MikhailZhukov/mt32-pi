@@ -3,7 +3,7 @@ name: mt32-pi CI
 on: [push, pull_request]
 
 env:
-  toolchain-version: 15.3.rel2
+  toolchain-version: 16.2.rel1
   python-version: "3.13"
 
 jobs:

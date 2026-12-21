@@ -220,13 +220,9 @@ bool ParseSyncPacket(const u8* pBuffer, size_t nSize, TAppleMIDISync* pOutPacket
 u8 ParseMIDIDeltaTime(const u8* pBuffer)
 {
 	u8 nLength = 0;
-	u32 nDeltaTime = 0;
 
 	while (nLength < 4)
 	{
-		nDeltaTime <<= 7;
-		nDeltaTime |= pBuffer[nLength] & 0x7F;
-
 		// Upper bit not set; end of timestamp
 		if ((pBuffer[nLength++] & (1 << 7)) == 0)
 			break;
