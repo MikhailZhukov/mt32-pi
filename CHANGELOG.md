@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- PWM output conditioning for the headphone jack: x2 oversampling to 96 kHz,
+  TPDF dither and noise shaping, bit-still silence below -90 dBFS
+  (pwm_oversampling, pwm_dither) (malandante).
 - OPL2/OPL3 (Yamaha FM) synth engine via YMFM: WOPL v2 / OP2 (DOOM GENMIDI)
   banks scanned from the banks/ directory on SD/USB, bank cycling on
   Button 2, OPL2/OPL3 chip selection, encoder-menu items (rtzor).
@@ -29,6 +32,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - ARM GNU toolchain updated to 16.2.rel1 (GCC 16.2.1) in CI and local builds.
 
 ### Fixed
+- Click when a synth cuts its own sound (MT-32 reset SysEx cutting the
+  reverb tail, OPL3 bank switch): a 5 ms fade around the cut (malandante).
+- Active Sensing timeout: only silences the synth with keys still down;
+  with only sustain pedals down it lifts them so the held notes fade
+  (malandante).
 - Serial MIDI output (software thru) is sent byte-for-byte; Circle's
   default ONLCR translation used to insert 0x0D after every 0x0A data
   byte (malandante).

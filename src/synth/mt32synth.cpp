@@ -25,6 +25,7 @@
 #include <circle/timer.h>
 
 #include "config.h"
+#include "golem/heldkeys.h"
 #include "lcd/ui.h"
 #include "synth/mt32synth.h"
 #include "utility.h"
@@ -147,7 +148,16 @@ void CMT32Synth::HandleMIDIShortMessage(u32 nMessage)
 
 void CMT32Synth::HandleMIDISysExMessage(const u8* pData, size_t nSize)
 {
+	// Munt cuts its reverb tail at the reset: fade it out first (a click
+	// otherwise)
+	const bool bReset = golem::CHeldKeys::IsReset(pData, nSize);
+	if (bReset)
+		FadeOutAndWait();
+
 	m_pSynth->playSysex(pData, nSize);
+
+	if (bReset)
+		FadeIn();
 }
 
 void CMT32Synth::AllSoundOff()
