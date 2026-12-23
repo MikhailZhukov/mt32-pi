@@ -779,7 +779,12 @@ bool CYmfmSynth::SwitchBank(size_t nIndex)
     if (!pPath)
         return false;
 
-    if (LoadWOPLBank(pPath))
+    // The old bank may still be releasing notes: fade, no click
+    FadeOutAndWait();
+    const bool bLoaded = LoadWOPLBank(pPath);
+    FadeIn();
+
+    if (bLoaded)
     {
         m_nCurrentBank = nIndex;
         return true;

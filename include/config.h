@@ -40,6 +40,11 @@ public:
 		ENUM(SoundFont, soundfont)        \
 		ENUM(Ymfm, ymfm)
 
+	#define ENUM_PWMDITHER(ENUM) \
+		ENUM(Off, off)          \
+		ENUM(On, on)            \
+		ENUM(Shaped, shaped)
+
 	#define ENUM_AUDIOOUTPUTDEVICE(ENUM) \
 		ENUM(PWM, pwm)                   \
 		ENUM(HDMI, hdmi)                 \
@@ -75,6 +80,7 @@ public:
 		ENUM(OPL3, opl3)        \
 		ENUM(OPL2, opl2)
 	CONFIG_ENUM(TSystemDefaultSynth, ENUM_SYSTEMDEFAULTSYNTH);
+	CONFIG_ENUM(TPWMDither, ENUM_PWMDITHER);
 	CONFIG_ENUM(TAudioOutputDevice, ENUM_AUDIOOUTPUTDEVICE);
 	CONFIG_ENUM(TControlScheme, ENUM_CONTROLSCHEME);
 	CONFIG_ENUM(TLCDType, ENUM_LCDTYPE);
@@ -97,6 +103,7 @@ public:
 	static bool ParseOption(const char *pString, CString* pOut);
 	static bool ParseOption(const char *pString, CIPAddress* pOut);
 	static bool ParseOption(const char* pString, TSystemDefaultSynth* pOut);
+	static bool ParseOption(const char* pString, TPWMDither* pOut);
 	static bool ParseOption(const char* pString, TAudioOutputDevice* pOut);
 	static bool ParseOption(const char* pString, TMT32EmuResamplerQuality* pOut);
 	static bool ParseOption(const char* pString, TMT32EmuMIDIChannels* pOut);

@@ -50,7 +50,10 @@ This fork keeps the original project history. On top of upstream v0.13.1 it carr
 - "Patch for mingw path detect" and the strncpy null-termination fixes in `src/config.cpp`/`src/net/ftpworker.cpp` by **Scondo**;
 - "Fix LCD log for errors while init" by **Pavel Zlatovratskii**;
 - the rotary-encoder menu for FluidSynth FX / MT-32 ROM control, the **OPL2/OPL3 (ymfm) synth engine** with WOPL/OP2 banks, live MT-32 parameter controls, the CP210x clone fallback and the FluidSynth WARN/INFO logging by **rtzor**;
-- the serial MIDI output fix (byte-for-byte, no ONLCR translation) by **malandante**;
+- the serial MIDI output fix (byte-for-byte, no ONLCR translation), the
+  5 ms anti-click fade around synth cuts (MT-32 reset, OPL3 bank switch),
+  the held-keys-aware Active Sensing timeout and the conditioned PWM
+  output (oversampling, TPDF dither, noise shaping) by **malandante**;
 - the CI modernization by **macroexp**;
 - the dependency bump to the versions listed above, including GCC 15 toolchain compatibility (`noexcept` placement new patch for Circle, `STDDEF_INCPATH` fallback).
 
